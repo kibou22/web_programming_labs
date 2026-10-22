@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Карта веломаршрутів</title>
+
     <link rel="stylesheet" href="css/style.css">
     <script src="script.js" defer></script>
 </head>
@@ -26,7 +28,8 @@
         <section id="map">
             <h2>Карта</h2>
 
-            <img src="assets/img/map-placeholder.jpg"
+            <img
+                src="assets/img/map-placeholder.jpg"
                 alt="Карта веломаршрутів міста">
         </section>
 
@@ -35,45 +38,55 @@
 
             <div class="cards">
 
-                <article>
+                <article class="route-card">
                     <h3>Маршрут 1</h3>
+
                     <p>Довжина: 8 км</p>
+
                     <p>
                         Складність:
                         <span class="difficulty easy">легка</span>
                     </p>
                 </article>
 
-                <article>
+                <article class="route-card">
                     <h3>Маршрут 2</h3>
+
                     <p>Довжина: 12 км</p>
+
                     <p>
                         Складність:
                         <span class="difficulty medium">середня</span>
                     </p>
                 </article>
 
-                <article>
+                <article class="route-card">
                     <h3>Маршрут 3</h3>
+
                     <p>Довжина: 20 км</p>
+
                     <p>
                         Складність:
                         <span class="difficulty hard">складна</span>
                     </p>
                 </article>
 
-                <article>
+                <article class="route-card">
                     <h3>Маршрут 4</h3>
+
                     <p>Довжина: 5 км</p>
+
                     <p>
                         Складність:
                         <span class="difficulty easy">легка</span>
                     </p>
                 </article>
 
-                <article>
+                <article class="route-card">
                     <h3>Маршрут 5</h3>
+
                     <p>Довжина: 10 км</p>
+
                     <p>
                         Складність:
                         <span class="difficulty medium">середня</span>
@@ -85,7 +98,7 @@
 
     </main>
 
-    <aside id="details">
+    <aside id="details" class="route-details">
         <h2>Деталі обраного маршруту</h2>
 
         <p>
@@ -94,7 +107,11 @@
         </p>
 
         <p>Довжина: 8 км</p>
-        <p>Складність: легка</p>
+
+        <p>
+            Складність:
+            <span class="difficulty easy">легка</span>
+        </p>
     </aside>
 
     <footer>
