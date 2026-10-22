@@ -6,6 +6,7 @@
 
 body {
     margin: 0;
+
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
         Roboto, Arial, sans-serif;
 
@@ -109,13 +110,15 @@ img {
     background-color: #ffffff;
 }
 
+/* Контейнер для карток маршрутів */
 .cards {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1rem;
 }
 
-article {
+/* Картка маршруту */
+.route-card {
     padding: 1rem;
 
     border: 1px solid #9fbc94;
@@ -127,22 +130,23 @@ article {
     transition: background-color 0.2s;
 }
 
-article:hover {
+.route-card:hover {
     background-color: #bdd7b4;
 }
 
-article h3 {
+.route-card h3 {
     margin-top: 0;
     margin-bottom: 0.5rem;
 
     color: #21371d;
 }
 
-article p {
+.route-card p {
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
 }
 
+/* Позначка складності маршруту */
 .difficulty {
     display: inline-block;
 
@@ -154,21 +158,28 @@ article p {
     font-weight: 600;
 }
 
-.easy {
+/*
+Кольори застосовуються тільки до позначок складності.
+Класи easy, medium і hard також додаються до article через JavaScript,
+тому селектор .difficulty потрібен, щоб не змінювати фон усієї картки.
+*/
+
+.difficulty.easy {
     background-color: #a9d69b;
     color: #1f3c1d;
 }
 
-.medium {
+.difficulty.medium {
     background-color: #ead277;
     color: #413719;
 }
 
-.hard {
+.difficulty.hard {
     background-color: #df8e83;
     color: #48241f;
 }
 
+/* Довжина маршруту */
 .route-length {
     margin: 0.5rem 0;
 }
@@ -188,7 +199,8 @@ article p {
 інтерфейс легким для сприйняття та не перевантажує сторінку.
 */
 
-#details {
+/* Блок деталей маршруту */
+.route-details {
     max-width: 968px;
 
     margin: 0 auto 2rem;
@@ -201,16 +213,25 @@ article p {
     background-color: #cfe2c7;
 }
 
-#details h2 {
+.route-details h2 {
     margin-top: 0;
     margin-bottom: 1rem;
 
     color: #34532f;
 }
 
-#details p {
+.route-details p {
     margin-top: 0.5rem;
     margin-bottom: 0.5rem;
+}
+
+/* Підсумкова довжина маршрутів */
+#total-km {
+    margin-top: 1rem;
+    margin-bottom: 0;
+
+    font-weight: 600;
+    color: #34532f;
 }
 
 footer {
@@ -227,6 +248,7 @@ footer p {
     margin: 0;
 }
 
+/* Планшет */
 @media (min-width: 600px) {
     header {
         flex-direction: row;
@@ -246,6 +268,7 @@ footer p {
     }
 }
 
+/* Десктоп */
 @media (min-width: 1024px) {
     main {
         max-width: 1200px;
@@ -266,7 +289,7 @@ footer p {
         gap: 1.5rem;
     }
 
-    #details {
+    .route-details {
         max-width: 1136px;
     }
 }

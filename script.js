@@ -1,6 +1,6 @@
 console.log("script.js підключено");
 
-// Дані маршрутів із HTML-сторінки.
+// Дані веломаршрутів.
 const routes = [
     { name: "Маршрут 1", km: 8, difficulty: "easy" },
     { name: "Маршрут 2", km: 12, difficulty: "medium" },
@@ -9,39 +9,72 @@ const routes = [
     { name: "Маршрут 5", km: 10, difficulty: "medium" }
 ];
 
-// Обчислює час проходження маршруту за швидкості 15 км/год.
-const estimateMinutes = km => Math.round(km / 15 * 60);
+const routesList = document.querySelector("#routes-list");
+const totalKmElement = document.querySelector("#total-km");
 
-// Підсумовує довжини маршрутів, класифікує їх за складністю
-// та виводить результати в консоль.
-function processRoutes(routeList) {
+// Видаляємо статичний приклад маршруту.
+const staticExample = document.querySelector(".static-example");
+
+if (staticExample) {
+    staticExample.remove();
+}
+
+// Повертає українську назву складності маршруту.
+function getDifficultyLabel(difficulty) {
+    if (difficulty === "easy") {
+        return "легка";
+    } else if (difficulty === "medium") {
+        return "середня";
+    } else if (difficulty === "hard") {
+        return "складна";
+    } else {
+        return "невідома";
+    }
+}
+
+// Створює картки маршрутів та додає їх на сторінку.
+function renderRoutes(routeList) {
     let totalKm = 0;
 
     for (const route of routeList) {
-        totalKm += route.km;
+        const card = document.createElement("article");
+        const title = document.createElement("h3");
+        const length = document.createElement("p");
+        const difficultyText = document.createElement("p");
+        const difficultyBadge = document.createElement("span");
 
-        let difficultyLabel;
+        card.classList.add("route-card", route.difficulty);
+        card.dataset.km = route.km;
 
-        if (route.difficulty === "easy") {
-            difficultyLabel = "легка";
-        } else if (route.difficulty === "medium") {
-            difficultyLabel = "середня";
-        } else if (route.difficulty === "hard") {
-            difficultyLabel = "складна";
-        } else {
-            difficultyLabel = "невідома";
-        }
+        title.textContent = route.name;
+        length.textContent = `Довжина: ${route.km} км`;
+        difficultyText.textContent = "Складність: ";
 
-        const minutes = estimateMinutes(route.km);
+        difficultyBadge.textContent =
+            getDifficultyLabel(route.difficulty);
 
-        console.log(
-            `${route.name}: ${route.km} км; ` +
-            `складність: ${difficultyLabel}; ` +
-            `орієнтовний час: ${minutes} хв.`
+        difficultyBadge.classList.add(
+            "difficulty",
+            route.difficulty
         );
+
+        difficultyText.append(difficultyBadge);
+
+        card.append(
+            title,
+            length,
+            difficultyText
+        );
+
+        routesList.append(card);
+
+        totalKm += route.km;
     }
 
-    console.log(`Загальна довжина всіх маршрутів: ${totalKm} км.`);
+    // Оновлюємо загальну довжину всіх маршрутів.
+    totalKmElement.textContent =
+        `Загальна довжина маршрутів: ${totalKm} км`;
 }
 
-processRoutes(routes);
+// Запускаємо відображення маршрутів.
+renderRoutes(routes);
