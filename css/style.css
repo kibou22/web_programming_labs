@@ -29,6 +29,9 @@ h3 {
     font-size: 1.25rem;
 }
 
+
+/* Шапка сайту */
+
 header {
     display: flex;
     flex-direction: column;
@@ -76,6 +79,9 @@ nav a:active {
     background-color: #754c38;
 }
 
+
+/* Основний вміст */
+
 main {
     max-width: 1000px;
     margin: 0 auto;
@@ -98,6 +104,9 @@ img {
     height: auto;
 }
 
+
+/* Карта */
+
 #map img {
     display: block;
     width: 100%;
@@ -110,14 +119,48 @@ img {
     background-color: #ffffff;
 }
 
+
+/* Фільтр маршрутів */
+
+.route-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    margin-bottom: 1.5rem;
+}
+
+.route-filter label {
+    font-weight: 600;
+    color: #2f4528;
+}
+
+.route-filter select {
+    width: 100%;
+
+    padding: 0.65rem;
+
+    border: 1px solid #78966b;
+    border-radius: 5px;
+
+    background-color: #ffffff;
+    color: #243224;
+
+    font: inherit;
+}
+
+
 /* Контейнер для карток маршрутів */
+
 .cards {
     display: grid;
     grid-template-columns: 1fr;
     gap: 1rem;
 }
 
+
 /* Картка маршруту */
+
 .route-card {
     padding: 1rem;
 
@@ -146,7 +189,9 @@ img {
     margin-bottom: 0.5rem;
 }
 
+
 /* Позначка складності маршруту */
+
 .difficulty {
     display: inline-block;
 
@@ -179,7 +224,9 @@ img {
     color: #48241f;
 }
 
+
 /* Довжина маршруту */
+
 .route-length {
     margin: 0.5rem 0;
 }
@@ -191,6 +238,96 @@ img {
     color: #754c38;
 }
 
+
+/* Форма додавання маршруту */
+
+.add-route {
+    max-width: 968px;
+
+    margin: 0 auto 2rem;
+    padding: 1.5rem;
+
+    border: 2px solid #9a684d;
+    border-left: 5px solid #c47745;
+    border-radius: 8px;
+
+    background-color: #e3eddf;
+}
+
+.add-route h2 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+
+    color: #34532f;
+}
+
+#route-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.form-group label {
+    font-weight: 600;
+    color: #2f4528;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+
+    padding: 0.7rem;
+
+    border: 1px solid #78966b;
+    border-radius: 5px;
+
+    background-color: #ffffff;
+    color: #243224;
+
+    font: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.route-filter select:focus {
+    outline: 2px solid #78966b;
+    outline-offset: 2px;
+}
+
+
+/* Кнопка додавання маршруту */
+
+#route-form button {
+    padding: 0.75rem 1rem;
+
+    border: none;
+    border-radius: 5px;
+
+    background-color: #58744e;
+    color: #ffffff;
+
+    font: inherit;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+#route-form button:hover {
+    background-color: #496441;
+}
+
+#route-form button:active {
+    background-color: #754c38;
+}
+
+
 /*
 Для створення активного та енергійного вигляду використано зелений
 як основний колір інтерфейсу та помаранчевий як додатковий акцент.
@@ -199,7 +336,9 @@ img {
 інтерфейс легким для сприйняття та не перевантажує сторінку.
 */
 
+
 /* Блок деталей маршруту */
+
 .route-details {
     max-width: 968px;
 
@@ -225,7 +364,9 @@ img {
     margin-bottom: 0.5rem;
 }
 
+
 /* Підсумкова довжина маршрутів */
+
 #total-km {
     margin-top: 1rem;
     margin-bottom: 0;
@@ -233,6 +374,9 @@ img {
     font-weight: 600;
     color: #34532f;
 }
+
+
+/* Підвал */
 
 footer {
     padding: 1rem;
@@ -248,8 +392,11 @@ footer p {
     margin: 0;
 }
 
+
 /* Планшет */
+
 @media (min-width: 600px) {
+
     header {
         flex-direction: row;
         justify-content: space-between;
@@ -266,10 +413,25 @@ footer p {
     .cards {
         grid-template-columns: repeat(2, 1fr);
     }
+
+    #route-form {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    #route-form button {
+        grid-column: 1 / -1;
+    }
+
+    .route-filter select {
+        max-width: 300px;
+    }
 }
 
+
 /* Десктоп */
+
 @media (min-width: 1024px) {
+
     main {
         max-width: 1200px;
 
@@ -289,7 +451,17 @@ footer p {
         gap: 1.5rem;
     }
 
+    .add-route,
     .route-details {
         max-width: 1136px;
+    }
+
+    #route-form {
+        grid-template-columns: 2fr 1fr 1fr;
+        align-items: end;
+    }
+
+    #route-form button {
+        grid-column: 1 / -1;
     }
 }
