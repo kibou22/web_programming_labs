@@ -34,10 +34,10 @@ const RouteCard = {
         }
     },
 
-    // Оголошення події дочірнього компонента.
-    emits: ["select-route"],
+    // Оголошення подій дочірнього компонента.
+    emits: ["select-route", "edit", "remove"],
 
-    // Обчислювані властивості компонента.
+    // Обчислювані властивості.
     computed: {
 
         // Обчислення приблизного часу в дорозі.
@@ -63,8 +63,7 @@ const RouteCard = {
 
     methods: {
 
-        // Передавання події вибору маршруту
-        // батьківському компоненту.
+        // Передавання події вибору маршруту.
         chooseRoute() {
             this.$emit("select-route");
         }
@@ -107,6 +106,24 @@ const RouteCard = {
                 {{ selected ? "Скасувати вибір" : "Обрати" }}
             </button>
 
+            <div class="route-actions">
+
+                <button
+                    type="button"
+                    @click="$emit('edit')"
+                >
+                    Редагувати
+                </button>
+
+                <button
+                    type="button"
+                    @click="$emit('remove')"
+                >
+                    Видалити
+                </button>
+
+            </div>
+
         </article>
     `
 };
@@ -116,7 +133,7 @@ const app = Vue.createApp({
 
     name: "RouteApp",
 
-    // Реєстрація дочірнього компонента.
+    // Реєстрація компонента RouteCard.
     components: {
         RouteCard
     },
@@ -125,42 +142,48 @@ const app = Vue.createApp({
     data() {
         return {
 
-            // Масив веломаршрутів.
+            // Початковий масив веломаршрутів.
             routes: [
                 {
                     id: 1,
                     name: "Маршрут 1",
-                    lengthKm: 8,
+                    distanceKm: 8,
                     difficulty: "easy"
                 },
                 {
                     id: 2,
                     name: "Маршрут 2",
-                    lengthKm: 12,
+                    distanceKm: 12,
                     difficulty: "medium"
                 },
                 {
                     id: 3,
                     name: "Маршрут 3",
-                    lengthKm: 20,
+                    distanceKm: 20,
                     difficulty: "hard"
                 },
                 {
                     id: 4,
                     name: "Маршрут 4",
-                    lengthKm: 5,
+                    distanceKm: 5,
                     difficulty: "easy"
                 },
                 {
                     id: 5,
                     name: "Маршрут 5",
-                    lengthKm: 10,
+                    distanceKm: 10,
                     difficulty: "medium"
                 }
             ],
 
-            // Ідентифікатор наступного маршруту.
-            nextId: 6,
+            // Стан локального сховища.
+            ready: false,
+            busy: false,
+            storageMode: "",
+            storageError: "",
+
+            // Ідентифікатор маршруту для редагування.
+            editId: null,
 
             // Ідентифікатор обраного маршруту.
             selectedId: null,
@@ -168,14 +191,14 @@ const app = Vue.createApp({
             // Поточне значення фільтра.
             filter: "all",
 
-            // Дані форми додавання маршруту.
+            // Дані форми.
             draft: {
                 name: "",
-                lengthKm: "",
+                distanceKm: "",
                 difficulty: "easy"
             },
 
-            // Дані та стан запиту до API.
+            // Дані зовнішнього API.
             apiRoutes: [],
             loading: false,
             error: ""
@@ -201,7 +224,7 @@ const app = Vue.createApp({
             let total = 0;
 
             for (const route of this.routes) {
-                total += route.lengthKm;
+                total += route.distanceKm;
             }
 
             return Number(total.toFixed(10));
@@ -223,14 +246,13 @@ const app = Vue.createApp({
             const averageSpeed = 15;
 
             const minutes = Math.round(
-                (this.selectedRoute.lengthKm / averageSpeed) * 60
+                (this.selectedRoute.distanceKm / averageSpeed) * 60
             );
 
             return minutes || "менше 1";
         }
     },
 
-    // Методи головного компонента.
     methods: {
 
         // Отримання назви складності маршруту.
@@ -244,7 +266,7 @@ const app = Vue.createApp({
             }
         },
 
-        // Обробка події від дочірнього компонента RouteCard.
+        // Обробка події вибору маршруту.
         selectRoute(id) {
             if (this.selectedId === id) {
                 this.selectedId = null;
@@ -253,12 +275,13 @@ const app = Vue.createApp({
             }
         },
 
-        // Валідація довжини маршруту під час введення.
+        // Валідація довжини маршруту.
         validateLength(event) {
             const input = event.target;
-            const lengthKm = Number(input.value);
 
-            if (lengthKm > 300) {
+            const distanceKm = Number(input.value);
+
+            if (distanceKm > 300) {
                 input.setCustomValidity(
                     "Довжина маршруту не може перевищувати 300 км."
                 );
@@ -267,31 +290,265 @@ const app = Vue.createApp({
             }
         },
 
-        // Додавання нового маршруту до реактивного масиву.
-        addRoute() {
-            const newRoute = {
-                id: this.nextId,
+        // Початкове завантаження даних зі сховища.
+        async initRoutes() {
+            try {
+                let saved;
+
+                // Перевірка виконання одноразової міграції.
+                const migrated =
+                    localStorage.getItem(MIGRATED) === "true";
+
+                // Завантаження даних із localStorage.
+                if (!migrated) {
+                    saved = loadFromLocalStorage();
+
+                    // Збереження початкових маршрутів
+                    // під час першого запуску.
+                    if (saved === null) {
+                        saveToLocalStorage(this.routes);
+
+                        saved = loadFromLocalStorage();
+                    }
+
+                    this.routes = saved;
+                }
+
+                // Визначення режиму роботи зі сховищем.
+                const localOnly =
+                    new URLSearchParams(location.search)
+                        .get("storage") === "local";
+
+                if (!migrated && localOnly) {
+
+                    this.storageMode = "localStorage";
+
+                } else {
+
+                    try {
+                        // Одноразова міграція даних.
+                        await migrateRoutes(saved || []);
+
+                        // Отримання всіх записів із IndexedDB.
+                        this.routes = await getAllItems();
+
+                        this.storageMode = "IndexedDB";
+
+                    } catch (error) {
+
+                        console.error(
+                            "Помилка IndexedDB:",
+                            error
+                        );
+
+                        this.storageError =
+                            "Не вдалося відкрити IndexedDB. " +
+                            "Перевірте дозволи браузера " +
+                            "та оновіть сторінку.";
+
+                        this.routes =
+                            loadFromLocalStorage() || [];
+
+                        return;
+                    }
+                }
+
+                this.ready = true;
+
+            } catch (error) {
+
+                console.error(error);
+
+                this.routes = [];
+
+                this.storageError =
+                    "Не вдалося прочитати localStorage. " +
+                    "Перевірте дозволи та формат даних.";
+            }
+        },
+
+        // Виконання CRUD-операцій та оновлення списку.
+        async changeRoutes(action, item) {
+
+            if (this.busy || !this.ready) {
+                return false;
+            }
+
+            this.busy = true;
+            this.storageError = "";
+
+            try {
+
+                // Робота з localStorage.
+                if (this.storageMode === "localStorage") {
+
+                    const items = this.routes.map(route => {
+                        return { ...route };
+                    });
+
+                    const index = items.findIndex(route => {
+                        return route.id === item.id;
+                    });
+
+                    // Додавання нового запису.
+                    if (action === "add") {
+                        items.push(item);
+                    }
+
+                    // Редагування запису.
+                    if (action === "update" && index >= 0) {
+                        items[index] = item;
+                    }
+
+                    // Видалення запису.
+                    if (action === "delete" && index >= 0) {
+                        items.splice(index, 1);
+                    }
+
+                    // Збереження оновленого масиву.
+                    saveToLocalStorage(items);
+
+                    this.routes = items;
+
+                } else {
+
+                    // Робота з IndexedDB.
+
+                    if (action === "add") {
+                        await addItem(item);
+                    }
+
+                    if (action === "update") {
+                        await updateItem(item);
+                    }
+
+                    if (action === "delete") {
+                        await deleteItem(item.id);
+                    }
+
+                    // Повторне читання списку після
+                    // кожної CRUD-операції.
+                    this.routes = await getAllItems();
+
+                    // Оновлення резервної копії в localStorage.
+                    try {
+                        saveToLocalStorage(this.routes);
+
+                    } catch (error) {
+
+                        console.error(error);
+
+                        this.storageError =
+                            "Дані в IndexedDB збережено, " +
+                            "але копію в localStorage " +
+                            "оновити не вдалося.";
+                    }
+                }
+
+                return true;
+
+            } catch (error) {
+
+                console.error(
+                    "Помилка роботи зі сховищем:",
+                    error
+                );
+
+                this.storageError =
+                    "Помилка роботи зі сховищем. " +
+                    "Оновіть сторінку та перевірте список.";
+
+                return false;
+
+            } finally {
+
+                this.busy = false;
+            }
+        },
+
+        // Додавання нового маршруту або збереження змін.
+        async saveRoute() {
+
+            // Формування унікального ідентифікатора.
+            const id = this.editId ?? (
+                this.routes.reduce((max, route) => {
+                    return Math.max(max, route.id);
+                }, 0) + 1
+            );
+
+            // Створення об'єкта відповідно до варіанта №14.
+            const item = {
+                id: id,
                 name: this.draft.name,
-                lengthKm: this.draft.lengthKm,
+                distanceKm: this.draft.distanceKm,
                 difficulty: this.draft.difficulty
             };
 
-            this.routes.push(newRoute);
+            // Визначення типу операції.
+            const action =
+                this.editId === null ? "add" : "update";
 
-            this.nextId++;
+            // Виконання операції збереження.
+            if (await this.changeRoutes(action, item)) {
 
-            // Скидання фільтра.
-            this.filter = "all";
+                this.filter = "all";
 
-            // Очищення полів форми.
-            this.draft = {
-                name: "",
-                lengthKm: "",
-                difficulty: "easy"
-            };
+                this.resetDraft();
+
+                location.hash = "routes";
+            }
         },
 
-        // Асинхронне отримання даних із JSONPlaceholder.
+        // Заповнення форми даними маршруту для редагування.
+        editRoute(route) {
+
+            this.editId = route.id;
+
+            this.draft = {
+                name: route.name,
+                distanceKm: route.distanceKm,
+                difficulty: route.difficulty
+            };
+
+            this.$refs.distance.setCustomValidity("");
+
+            location.hash = "add-route";
+        },
+
+        // Очищення форми та завершення редагування.
+        resetDraft() {
+
+            this.editId = null;
+
+            this.draft = {
+                name: "",
+                distanceKm: "",
+                difficulty: "easy"
+            };
+
+            this.$refs.distance.setCustomValidity("");
+        },
+
+        // Видалення маршруту за ідентифікатором.
+        async removeRoute(id) {
+
+            if (!confirm("Видалити цей маршрут?")) {
+                return;
+            }
+
+            if (await this.changeRoutes("delete", { id })) {
+
+                if (this.selectedId === id) {
+                    this.selectedId = null;
+                }
+
+                if (this.editId === id) {
+                    this.resetDraft();
+                }
+            }
+        },
+
+        // Отримання даних із зовнішнього API.
         // API: https://jsonplaceholder.typicode.com/users
         async loadData() {
 
@@ -321,7 +578,6 @@ const app = Vue.createApp({
                     );
                 }
 
-                // Оновлення реактивного масиву даних API.
                 this.apiRoutes = data;
 
             } catch (error) {
@@ -337,17 +593,18 @@ const app = Vue.createApp({
                 );
 
             } finally {
-                // Завершення стану завантаження.
+
                 this.loading = false;
             }
         }
     },
 
-    // Автоматичне завантаження даних після монтування компонента.
+    // Початкове завантаження даних після монтування.
     mounted() {
+        this.initRoutes();
         this.loadData();
     }
 });
 
-// Монтування застосунку Vue до кореневого елемента.
+// Монтування застосунку Vue.
 app.mount("#app");

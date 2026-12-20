@@ -12,6 +12,10 @@
     <!-- Підключення Vue 3 через CDN -->
     <script defer src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 
+    <!-- Підключення функцій роботи зі сховищами -->
+    <script defer src="storage.js"></script>
+
+    <!-- Основний JavaScript-файл -->
     <script defer src="script.js"></script>
 </head>
 
@@ -37,37 +41,72 @@
             <section id="map">
                 <h2>Карта</h2>
 
-                <img src="assets/img/map-placeholder.jpg" alt="Карта веломаршрутів міста">
+                <img
+                    src="assets/img/map-placeholder.jpg"
+                    alt="Карта веломаршрутів міста"
+                >
             </section>
 
             <section id="routes">
+
                 <h2>Маршрути</h2>
 
+                <!-- Відображення активного сховища -->
+                <p v-if="storageMode">
+                    Сховище: {{ storageMode }}
+                </p>
+
+                <!-- Повідомлення про помилку сховища -->
+                <p
+                    v-if="storageError"
+                    role="alert"
+                    class="storage-error"
+                >
+                    {{ storageError }}
+                </p>
+
                 <div class="route-filter">
+
                     <label for="difficulty-filter">
                         Фільтр за складністю:
                     </label>
 
-                    <select id="difficulty-filter" v-model="filter">
+                    <select
+                        id="difficulty-filter"
+                        v-model="filter"
+                    >
                         <option value="all">Усі маршрути</option>
                         <option value="easy">Легкі</option>
                         <option value="medium">Середні</option>
                         <option value="hard">Складні</option>
                     </select>
+
                 </div>
 
                 <p>Середня швидкість: 15 км/год</p>
 
-                <!-- Декларативне відображення компонентів RouteCard -->
-                <div id="routes-list" class="cards">
+                <!-- Відображення збережених маршрутів -->
+                <div
+                    v-if="ready"
+                    id="routes-list"
+                    class="cards"
+                >
 
-                    <route-card v-for="route in filteredRoutes" :key="route.id" :name="route.name"
-                        :length-km="route.lengthKm" :difficulty="route.difficulty" :selected="selectedId === route.id"
-                        @select-route="selectRoute(route.id)"></route-card>
+                    <route-card
+                        v-for="route in filteredRoutes"
+                        :key="route.id"
+                        :name="route.name"
+                        :length-km="route.distanceKm"
+                        :difficulty="route.difficulty"
+                        :selected="selectedId === route.id"
+                        @select-route="selectRoute(route.id)"
+                        @edit="editRoute(route)"
+                        @remove="removeRoute(route.id)"
+                    ></route-card>
 
                 </div>
 
-                <p id="total-km">
+                <p v-if="ready" id="total-km">
                     Загальна довжина маршрутів: {{ totalKm }} км
                 </p>
 
@@ -77,6 +116,7 @@
 
         <!-- Деталі обраного маршруту -->
         <aside id="details" class="route-details">
+
             <h2>Деталі обраного маршруту</h2>
 
             <div v-if="selectedRoute">
@@ -84,7 +124,7 @@
                 <h3>{{ selectedRoute.name }}</h3>
 
                 <p>
-                    Довжина: {{ selectedRoute.lengthKm }} км
+                    Довжина: {{ selectedRoute.distanceKm }} км
                 </p>
 
                 <p>
@@ -102,6 +142,7 @@
             <p v-else>
                 Оберіть маршрут для перегляду детальної інформації.
             </p>
+
         </aside>
 
         <!-- Отримання маршрутів із зовнішнього API -->
@@ -109,21 +150,39 @@
 
             <h2>Веломаршрути з API</h2>
 
-            <button type="button" id="refresh-button" :disabled="loading" @click="loadData">
+            <button
+                type="button"
+                id="refresh-button"
+                :disabled="loading"
+                @click="loadData"
+            >
                 Оновити
             </button>
 
-            <p v-if="loading" id="loading-message" role="status">
+            <p
+                v-if="loading"
+                id="loading-message"
+                role="status"
+            >
                 Завантаження маршрутів...
             </p>
 
-            <p v-if="error" id="error-message" role="alert">
+            <p
+                v-if="error"
+                id="error-message"
+                role="alert"
+            >
                 {{ error }}
             </p>
 
             <div id="api-routes-list" class="cards">
 
-                <article v-for="item in apiRoutes" :key="item.id" class="route-card">
+                <article
+                    v-for="item in apiRoutes"
+                    :key="item.id"
+                    class="route-card"
+                >
+
                     <h3>{{ item.name }}</h3>
 
                     <p>Місто: {{ item.address.city }}</p>
@@ -134,12 +193,20 @@
 
         </section>
 
-        <!-- Форма додавання маршруту -->
+        <!-- Форма додавання та редагування маршруту -->
         <section id="add-route" class="add-route">
 
-            <h2>Додати новий маршрут</h2>
+            <h2>
+                {{ editId === null
+                    ? 'Додати новий маршрут'
+                    : 'Редагувати маршрут' }}
+            </h2>
 
-            <form id="route-form" @submit.prevent="addRoute" autocomplete="off">
+            <form
+                id="route-form"
+                @submit.prevent="saveRoute"
+                autocomplete="off"
+            >
 
                 <div class="form-group">
 
@@ -147,7 +214,14 @@
                         Назва маршруту:
                     </label>
 
-                    <input type="text" id="route-name" name="name" v-model.trim="draft.name" pattern=".*\S.*" required>
+                    <input
+                        type="text"
+                        id="route-name"
+                        name="name"
+                        v-model.trim="draft.name"
+                        pattern=".*\S.*"
+                        required
+                    >
 
                 </div>
 
@@ -157,8 +231,17 @@
                         Довжина маршруту (км):
                     </label>
 
-                    <input type="number" id="route-length" name="lengthKm" min="0.1" step="any"
-                        v-model.number="draft.lengthKm" @input="validateLength" required>
+                    <input
+                        type="number"
+                        id="route-length"
+                        ref="distance"
+                        name="distanceKm"
+                        min="0.1"
+                        step="any"
+                        v-model.number="draft.distanceKm"
+                        @input="validateLength"
+                        required
+                    >
 
                 </div>
 
@@ -168,16 +251,36 @@
                         Складність:
                     </label>
 
-                    <select id="route-difficulty" name="difficulty" v-model="draft.difficulty" required>
+                    <select
+                        id="route-difficulty"
+                        name="difficulty"
+                        v-model="draft.difficulty"
+                        required
+                    >
+
                         <option value="easy">Легка</option>
                         <option value="medium">Середня</option>
                         <option value="hard">Складна</option>
+
                     </select>
 
                 </div>
 
-                <button type="submit">
-                    Додати маршрут
+                <button
+                    type="submit"
+                    :disabled="!ready || busy"
+                >
+                    {{ editId === null
+                        ? 'Додати маршрут'
+                        : 'Зберегти зміни' }}
+                </button>
+
+                <button
+                    v-if="editId !== null"
+                    type="button"
+                    @click="resetDraft"
+                >
+                    Скасувати редагування
                 </button>
 
             </form>

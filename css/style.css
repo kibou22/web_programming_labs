@@ -637,3 +637,32 @@ footer p {
 .route-details p {
     margin-bottom: 0.5rem;
 }
+
+/* КП №11. Керування маршрутами */
+
+.route-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+
+    margin-top: 0.6rem;
+}
+
+.route-actions button {
+    flex: 1;
+
+    padding: 0.55rem;
+
+    border: 1px solid #526b48;
+    border-radius: 6px;
+
+    background: #f7faf4;
+    color: #354e2d;
+
+    cursor: pointer;
+}
+
+.route-actions button:last-child,
+.storage-error {
+    color: #922c20;
+}
