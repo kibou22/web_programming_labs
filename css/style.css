@@ -550,3 +550,90 @@ footer p {
 
     font-weight: bold;
 }
+
+/* Практична робота №10. Компоненти Vue 3 */
+
+/* Приховування шаблону до завантаження Vue */
+
+[v-cloak] {
+    display: none;
+}
+
+
+/* Час проходження маршруту */
+
+.travel-time {
+    margin-top: 0.8rem;
+    margin-bottom: 1rem;
+
+    font-weight: bold;
+    color: #354e2d;
+}
+
+
+/* Кнопка вибору маршруту */
+
+.select-route-button {
+    width: 100%;
+
+    padding: 0.7rem 1rem;
+
+    border: none;
+    border-radius: 6px;
+
+    background-color: #526b48;
+    color: white;
+
+    font-size: 1rem;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+.select-route-button:hover {
+    background-color: #354e2d;
+}
+
+.select-route-button:active {
+    background-color: #293e24;
+}
+
+.select-route-button:focus-visible {
+    outline: 2px solid #78966b;
+    outline-offset: 3px;
+}
+
+
+/* Оформлення обраного маршруту */
+
+.route-card.selected {
+    border: 2px solid #354e2d;
+    border-left: 5px solid #354e2d;
+
+    background-color: #b5d5a9;
+
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.route-card.selected .select-route-button {
+    background-color: #9a684d;
+}
+
+.route-card.selected .select-route-button:hover {
+    background-color: #79503b;
+}
+
+
+/* Деталі обраного маршруту */
+
+.route-details h3 {
+    margin-bottom: 0.8rem;
+
+    color: #354e2d;
+}
+
+.route-details p {
+    margin-bottom: 0.5rem;
+}

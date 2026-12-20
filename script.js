@@ -1,245 +1,353 @@
-// URL зовнішнього API.
+// Для виконання практичної роботи обрано Vue 3,
+// оскільки він підтримує реактивне оновлення інтерфейсу
+// та підключення через CDN без додаткової збірки.
+
 const API_URL = "https://jsonplaceholder.typicode.com/users";
 
-console.log("script.js підключено");
+// Функцію ручного рендерингу renderRoutes() із практикуму №7
+// замінено компонентом RouteCard та директивою v-for.
 
-// Масив даних веломаршрутів.
-const routes = [
-    { name: "Маршрут 1", km: 8, difficulty: "easy" },
-    { name: "Маршрут 2", km: 12, difficulty: "medium" },
-    { name: "Маршрут 3", km: 20, difficulty: "hard" },
-    { name: "Маршрут 4", km: 5, difficulty: "easy" },
-    { name: "Маршрут 5", km: 10, difficulty: "medium" }
-];
+// Дочірній компонент картки веломаршруту.
+const RouteCard = {
+    name: "RouteCard",
 
-// Отримання елементів сторінки.
-const routesList = document.querySelector("#routes-list");
-const totalKmElement = document.querySelector("#total-km");
+    // Отримання даних від батьківського компонента.
+    props: {
+        name: {
+            type: String,
+            required: true
+        },
 
-// Отримання форми та її полів.
-const form = document.querySelector("#route-form");
-const nameInput = document.querySelector("#route-name");
-const lengthKmInput = document.querySelector("#route-length");
-const difficultySelect = document.querySelector("#route-difficulty");
+        lengthKm: {
+            type: Number,
+            required: true
+        },
 
-// Отримання фільтра за складністю.
-const difficultyFilter = document.querySelector("#difficulty-filter");
+        difficulty: {
+            type: String,
+            required: true
+        },
 
-// Отримання елементів для роботи з API.
-const apiRoutesList = document.querySelector("#api-routes-list");
-const refreshButton = document.querySelector("#refresh-button");
-const loadingMessage = document.querySelector("#loading-message");
-const errorMessage = document.querySelector("#error-message");
+        selected: {
+            type: Boolean,
+            default: false
+        }
+    },
 
-// Видалення статичного прикладу картки маршруту.
-const staticExample = document.querySelector(".static-example");
+    // Оголошення події дочірнього компонента.
+    emits: ["select-route"],
 
-if (staticExample) {
-    staticExample.remove();
-}
+    // Обчислювані властивості компонента.
+    computed: {
 
-// Повертає українську назву складності маршруту.
-function getDifficultyLabel(difficulty) {
-    if (difficulty === "easy") {
-        return "легка";
-    } else if (difficulty === "medium") {
-        return "середня";
-    } else if (difficulty === "hard") {
-        return "складна";
-    } else {
-        return "невідома";
-    }
-}
+        // Обчислення приблизного часу в дорозі.
+        travelTime() {
+            const averageSpeed = 15;
 
-// Відображає локальні маршрути та маршрути, отримані з API.
-function renderRoutes(routeList, container = routesList) {
-    // Очищення контейнера перед повторним рендерингом.
-    container.innerHTML = "";
+            const timeHours = this.lengthKm / averageSpeed;
 
-    for (const route of routeList) {
-        const card = document.createElement("article");
-        const title = document.createElement("h3");
+            return Math.round(timeHours * 60);
+        },
 
-        card.classList.add("route-card");
-        title.textContent = route.name;
+        // Отримання української назви складності.
+        difficultyLabel() {
+            if (this.difficulty === "easy") {
+                return "легка";
+            } else if (this.difficulty === "medium") {
+                return "середня";
+            } else {
+                return "складна";
+            }
+        }
+    },
 
-        card.append(title);
+    methods: {
 
-        // Відображення даних, отриманих із зовнішнього API.
-        if (container === apiRoutesList) {
-            const city = document.createElement("p");
+        // Передавання події вибору маршруту
+        // батьківському компоненту.
+        chooseRoute() {
+            this.$emit("select-route");
+        }
+    },
 
-            city.textContent = `Місто: ${route.city}`;
+    // Декларативний шаблон картки маршруту.
+    template: `
+        <article
+            class="route-card"
+            :class="[difficulty, { selected: selected }]"
+            :data-km="lengthKm"
+        >
 
-            card.append(city);
-        } else {
-            // Відображення локальних веломаршрутів.
-            const length = document.createElement("p");
-            const difficultyText = document.createElement("p");
-            const difficultyBadge = document.createElement("span");
+            <h3>{{ name }}</h3>
 
-            card.classList.add(route.difficulty);
-            card.dataset.km = route.km;
+            <p>Довжина: {{ lengthKm }} км</p>
 
-            length.textContent = `Довжина: ${route.km} км`;
+            <p>
+                Складність:
 
-            difficultyText.textContent = "Складність: ";
+                <span
+                    class="difficulty"
+                    :class="difficulty"
+                >
+                    {{ difficultyLabel }}
+                </span>
+            </p>
 
-            difficultyBadge.textContent =
-                getDifficultyLabel(route.difficulty);
+            <p class="travel-time">
+                Приблизний час у дорозі:
+                {{ travelTime || 'менше 1' }} хв
+            </p>
 
-            difficultyBadge.classList.add(
-                "difficulty",
-                route.difficulty
+            <button
+                type="button"
+                class="select-route-button"
+                :aria-pressed="selected"
+                @click="chooseRoute"
+            >
+                {{ selected ? "Скасувати вибір" : "Обрати" }}
+            </button>
+
+        </article>
+    `
+};
+
+// Створення головного застосунку Vue.
+const app = Vue.createApp({
+
+    name: "RouteApp",
+
+    // Реєстрація дочірнього компонента.
+    components: {
+        RouteCard
+    },
+
+    // Реактивний стан застосунку.
+    data() {
+        return {
+
+            // Масив веломаршрутів.
+            routes: [
+                {
+                    id: 1,
+                    name: "Маршрут 1",
+                    lengthKm: 8,
+                    difficulty: "easy"
+                },
+                {
+                    id: 2,
+                    name: "Маршрут 2",
+                    lengthKm: 12,
+                    difficulty: "medium"
+                },
+                {
+                    id: 3,
+                    name: "Маршрут 3",
+                    lengthKm: 20,
+                    difficulty: "hard"
+                },
+                {
+                    id: 4,
+                    name: "Маршрут 4",
+                    lengthKm: 5,
+                    difficulty: "easy"
+                },
+                {
+                    id: 5,
+                    name: "Маршрут 5",
+                    lengthKm: 10,
+                    difficulty: "medium"
+                }
+            ],
+
+            // Ідентифікатор наступного маршруту.
+            nextId: 6,
+
+            // Ідентифікатор обраного маршруту.
+            selectedId: null,
+
+            // Поточне значення фільтра.
+            filter: "all",
+
+            // Дані форми додавання маршруту.
+            draft: {
+                name: "",
+                lengthKm: "",
+                difficulty: "easy"
+            },
+
+            // Дані та стан запиту до API.
+            apiRoutes: [],
+            loading: false,
+            error: ""
+        };
+    },
+
+    // Обчислювані властивості головного компонента.
+    computed: {
+
+        // Фільтрація маршрутів за складністю.
+        filteredRoutes() {
+            if (this.filter === "all") {
+                return this.routes;
+            }
+
+            return this.routes.filter(route => {
+                return route.difficulty === this.filter;
+            });
+        },
+
+        // Обчислення загальної довжини маршрутів.
+        totalKm() {
+            let total = 0;
+
+            for (const route of this.routes) {
+                total += route.lengthKm;
+            }
+
+            return Number(total.toFixed(10));
+        },
+
+        // Отримання обраного маршруту.
+        selectedRoute() {
+            return this.routes.find(route => {
+                return route.id === this.selectedId;
+            });
+        },
+
+        // Обчислення часу для обраного маршруту.
+        selectedTravelTime() {
+            if (!this.selectedRoute) {
+                return 0;
+            }
+
+            const averageSpeed = 15;
+
+            const minutes = Math.round(
+                (this.selectedRoute.lengthKm / averageSpeed) * 60
             );
 
-            difficultyText.append(difficultyBadge);
-
-            card.append(length, difficultyText);
+            return minutes || "менше 1";
         }
+    },
 
-        container.append(card);
-    }
+    // Методи головного компонента.
+    methods: {
 
-    // Обчислення загальної довжини локальних маршрутів.
-    if (container === routesList) {
-        let totalKm = 0;
+        // Отримання назви складності маршруту.
+        getDifficultyLabel(difficulty) {
+            if (difficulty === "easy") {
+                return "легка";
+            } else if (difficulty === "medium") {
+                return "середня";
+            } else {
+                return "складна";
+            }
+        },
 
-        for (const route of routes) {
-            totalKm += route.km;
-        }
+        // Обробка події від дочірнього компонента RouteCard.
+        selectRoute(id) {
+            if (this.selectedId === id) {
+                this.selectedId = null;
+            } else {
+                this.selectedId = id;
+            }
+        },
 
-        totalKmElement.textContent =
-            `Загальна довжина маршрутів: ${Number(totalKm.toFixed(10))} км`;
-    }
-}
+        // Валідація довжини маршруту під час введення.
+        validateLength(event) {
+            const input = event.target;
+            const lengthKm = Number(input.value);
 
-// Додаткова валідація довжини маршруту під час введення.
-lengthKmInput.addEventListener("input", () => {
-    const lengthKm = Number(lengthKmInput.value);
+            if (lengthKm > 300) {
+                input.setCustomValidity(
+                    "Довжина маршруту не може перевищувати 300 км."
+                );
+            } else {
+                input.setCustomValidity("");
+            }
+        },
 
-    if (lengthKm > 300) {
-        lengthKmInput.setCustomValidity(
-            "Довжина маршруту не може перевищувати 300 км."
-        );
-    } else {
-        lengthKmInput.setCustomValidity("");
-    }
-});
-
-// Обробка надсилання форми та додавання нового маршруту.
-form.addEventListener("submit", event => {
-    event.preventDefault();
-
-    // Зчитування значень полів форми.
-    const name = nameInput.value.trim();
-    const lengthKm = Number(lengthKmInput.value);
-    const difficulty = difficultySelect.value;
-
-    // Створення нового об'єкта маршруту.
-    const newRoute = {
-        name: name,
-        km: lengthKm,
-        difficulty: difficulty
-    };
-
-    // Додавання нового маршруту до масиву.
-    routes.push(newRoute);
-
-    // Скидання фільтра.
-    difficultyFilter.value = "all";
-
-    // Повторне відображення оновленого списку.
-    renderRoutes(routes);
-
-    // Очищення форми.
-    form.reset();
-});
-
-// Фільтрація маршрутів за обраним рівнем складності.
-difficultyFilter.addEventListener("change", () => {
-    const selectedDifficulty = difficultyFilter.value;
-
-    if (selectedDifficulty === "all") {
-        renderRoutes(routes);
-    } else {
-        const filteredRoutes = routes.filter(route => {
-            return route.difficulty === selectedDifficulty;
-        });
-
-        renderRoutes(filteredRoutes);
-    }
-});
-
-// Асинхронне завантаження даних про маршрути з JSONPlaceholder.
-// API: https://jsonplaceholder.typicode.com/users
-async function loadData() {
-    // Відображення стану завантаження.
-    loadingMessage.hidden = false;
-    refreshButton.disabled = true;
-
-    // Приховування попереднього повідомлення про помилку.
-    errorMessage.hidden = true;
-    errorMessage.textContent = "";
-
-    try {
-        // Виконання HTTP-запиту до зовнішнього API.
-        const response = await fetch(API_URL);
-
-        // Перевірка HTTP-статусу відповіді.
-        if (!response.ok) {
-            throw new Error(
-                `Помилка HTTP: ${response.status} ${response.statusText}`
-            );
-        }
-
-        // Отримання та розбір JSON-відповіді.
-        const data = await response.json();
-
-        // Виведення отриманих даних у консоль.
-        console.log(data);
-
-        // Перевірка структури отриманих даних.
-        if (!Array.isArray(data)) {
-            throw new Error("Некоректний формат відповіді API.");
-        }
-
-        // Перетворення даних API відповідно до варіанта 14.
-        const apiRoutes = data.map(item => {
-            return {
-                name: item.name,
-                city: item.address.city
+        // Додавання нового маршруту до реактивного масиву.
+        addRoute() {
+            const newRoute = {
+                id: this.nextId,
+                name: this.draft.name,
+                lengthKm: this.draft.lengthKm,
+                difficulty: this.draft.difficulty
             };
-        });
 
-        // Відображення отриманих маршрутів у DOM.
-        renderRoutes(apiRoutes, apiRoutesList);
+            this.routes.push(newRoute);
 
-    } catch (error) {
-        // Відображення зрозумілого повідомлення користувачу.
-        errorMessage.textContent =
-            "Не вдалося завантажити маршрути. " +
-            "Перевірте підключення до Інтернету та спробуйте ще раз.";
+            this.nextId++;
 
-        errorMessage.hidden = false;
+            // Скидання фільтра.
+            this.filter = "all";
 
-        // Виведення технічної інформації про помилку.
-        console.error("Помилка завантаження маршрутів:", error);
+            // Очищення полів форми.
+            this.draft = {
+                name: "",
+                lengthKm: "",
+                difficulty: "easy"
+            };
+        },
 
-    } finally {
-        // Завершення стану завантаження незалежно від результату.
-        loadingMessage.hidden = true;
-        refreshButton.disabled = false;
+        // Асинхронне отримання даних із JSONPlaceholder.
+        // API: https://jsonplaceholder.typicode.com/users
+        async loadData() {
+
+            this.loading = true;
+            this.error = "";
+
+            try {
+                // Виконання HTTP-запиту.
+                const response = await fetch(API_URL);
+
+                // Перевірка HTTP-статусу.
+                if (!response.ok) {
+                    throw new Error(
+                        `Помилка HTTP: ${response.status} ${response.statusText}`
+                    );
+                }
+
+                // Обробка JSON-відповіді.
+                const data = await response.json();
+
+                console.log(data);
+
+                // Перевірка отриманих даних.
+                if (!Array.isArray(data)) {
+                    throw new Error(
+                        "Некоректний формат відповіді API."
+                    );
+                }
+
+                // Оновлення реактивного масиву даних API.
+                this.apiRoutes = data;
+
+            } catch (error) {
+
+                this.error =
+                    "Не вдалося завантажити маршрути. " +
+                    "Перевірте підключення до Інтернету " +
+                    "та спробуйте ще раз.";
+
+                console.error(
+                    "Помилка завантаження маршрутів:",
+                    error
+                );
+
+            } finally {
+                // Завершення стану завантаження.
+                this.loading = false;
+            }
+        }
+    },
+
+    // Автоматичне завантаження даних після монтування компонента.
+    mounted() {
+        this.loadData();
     }
-}
-
-// Повторне завантаження даних після натискання кнопки «Оновити».
-refreshButton.addEventListener("click", () => {
-    loadData();
 });
 
-// Початкове відображення локальних маршрутів.
-renderRoutes(routes);
-
-// Автоматичне завантаження даних із зовнішнього API.
-loadData();
+// Монтування застосунку Vue до кореневого елемента.
+app.mount("#app");
