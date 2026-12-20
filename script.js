@@ -1,11 +1,5 @@
-// Для виконання практичної роботи обрано Vue 3,
-// оскільки він підтримує реактивне оновлення інтерфейсу
-// та підключення через CDN без додаткової збірки.
-
+// Підключення зовнішнього API.
 const API_URL = "https://jsonplaceholder.typicode.com/users";
-
-// Функцію ручного рендерингу renderRoutes() із практикуму №7
-// замінено компонентом RouteCard та директивою v-for.
 
 // Дочірній компонент картки веломаршруту.
 const RouteCard = {
@@ -13,6 +7,11 @@ const RouteCard = {
 
     // Отримання даних від батьківського компонента.
     props: {
+        routeId: {
+            type: Number,
+            required: true
+        },
+
         name: {
             type: String,
             required: true
@@ -26,27 +25,21 @@ const RouteCard = {
         difficulty: {
             type: String,
             required: true
-        },
-
-        selected: {
-            type: Boolean,
-            default: false
         }
     },
 
-    // Оголошення подій дочірнього компонента.
-    emits: ["select-route", "edit", "remove"],
+    // Події редагування та видалення.
+    emits: ["edit", "remove"],
 
-    // Обчислювані властивості.
     computed: {
 
         // Обчислення приблизного часу в дорозі.
         travelTime() {
             const averageSpeed = 15;
 
-            const timeHours = this.lengthKm / averageSpeed;
-
-            return Math.round(timeHours * 60);
+            return Math.round(
+                (this.lengthKm / averageSpeed) * 60
+            );
         },
 
         // Отримання української назви складності.
@@ -61,21 +54,12 @@ const RouteCard = {
         }
     },
 
-    methods: {
-
-        // Передавання події вибору маршруту.
-        chooseRoute() {
-            this.$emit("select-route");
-        }
-    },
-
-    // Декларативний шаблон картки маршруту.
+    // Шаблон картки з клієнтським посиланням.
     template: `
         <article
             class="route-card"
-            :class="[difficulty, { selected: selected }]"
-            :data-km="lengthKm"
-        >
+            :class="difficulty"
+            :data-km="lengthKm">
 
             <h3>{{ name }}</h3>
 
@@ -83,11 +67,7 @@ const RouteCard = {
 
             <p>
                 Складність:
-
-                <span
-                    class="difficulty"
-                    :class="difficulty"
-                >
+                <span class="difficulty" :class="difficulty">
                     {{ difficultyLabel }}
                 </span>
             </p>
@@ -97,29 +77,31 @@ const RouteCard = {
                 {{ travelTime || 'менше 1' }} хв
             </p>
 
-            <button
-                type="button"
-                class="select-route-button"
-                :aria-pressed="selected"
-                @click="chooseRoute"
-            >
-                {{ selected ? "Скасувати вибір" : "Обрати" }}
-            </button>
+            <a
+                data-link
+                :href="'#/routes/' + routeId"
+                class="select-route-button">
+
+                Обрати
+
+            </a>
 
             <div class="route-actions">
 
                 <button
                     type="button"
-                    @click="$emit('edit')"
-                >
+                    @click="$emit('edit')">
+
                     Редагувати
+
                 </button>
 
                 <button
                     type="button"
-                    @click="$emit('remove')"
-                >
+                    @click="$emit('remove')">
+
                     Видалити
+
                 </button>
 
             </div>
@@ -131,14 +113,10 @@ const RouteCard = {
 // Створення головного застосунку Vue.
 const app = Vue.createApp({
 
-    name: "RouteApp",
-
-    // Реєстрація компонента RouteCard.
     components: {
         RouteCard
     },
 
-    // Реактивний стан застосунку.
     data() {
         return {
 
@@ -176,19 +154,20 @@ const app = Vue.createApp({
                 }
             ],
 
+            // Поточна сторінка SPA.
+            page: "loading",
+
             // Стан локального сховища.
             ready: false,
             busy: false,
             storageMode: "",
             storageError: "",
 
-            // Ідентифікатор маршруту для редагування.
+            // Ідентифікатори маршрутів.
+            selectedId: null,
             editId: null,
 
-            // Ідентифікатор обраного маршруту.
-            selectedId: null,
-
-            // Поточне значення фільтра.
+            // Поточний фільтр.
             filter: "all",
 
             // Дані форми.
@@ -205,10 +184,10 @@ const app = Vue.createApp({
         };
     },
 
-    // Обчислювані властивості головного компонента.
+    // Обчислювані властивості.
     computed: {
 
-        // Фільтрація маршрутів за складністю.
+        // Фільтрація за складністю.
         filteredRoutes() {
             if (this.filter === "all") {
                 return this.routes;
@@ -219,25 +198,25 @@ const app = Vue.createApp({
             });
         },
 
-        // Обчислення загальної довжини маршрутів.
+        // Загальна довжина відображених маршрутів.
         totalKm() {
             let total = 0;
 
-            for (const route of this.routes) {
+            for (const route of this.filteredRoutes) {
                 total += route.distanceKm;
             }
 
             return Number(total.toFixed(10));
         },
 
-        // Отримання обраного маршруту.
+        // Пошук конкретного маршруту за параметром id.
         selectedRoute() {
             return this.routes.find(route => {
                 return route.id === this.selectedId;
             });
         },
 
-        // Обчислення часу для обраного маршруту.
+        // Обчислення часу обраного маршруту.
         selectedTravelTime() {
             if (!this.selectedRoute) {
                 return 0;
@@ -255,7 +234,7 @@ const app = Vue.createApp({
 
     methods: {
 
-        // Отримання назви складності маршруту.
+        // Отримання назви складності.
         getDifficultyLabel(difficulty) {
             if (difficulty === "easy") {
                 return "легка";
@@ -266,19 +245,69 @@ const app = Vue.createApp({
             }
         },
 
-        // Обробка події вибору маршруту.
-        selectRoute(id) {
-            if (this.selectedId === id) {
-                this.selectedId = null;
+        // КП №13. Відображення сторінки відповідно до URL.
+        renderPage() {
+            if (!this.ready) {
+                return;
+            }
+
+            // Отримання поточного шляху.
+            const path = window.location.hash.slice(1) || "/";
+
+            // Пошук відповідного маршруту.
+            const match = matchRoute(path);
+
+            // Виклик відповідної view-функції.
+            const state = match
+                ? match.view(match.params)
+                : missingView();
+
+            // Оновлення реактивного стану Vue.
+            this.filter = state.filter || "all";
+            this.selectedId = state.selectedId ?? null;
+            this.page = state.page;
+
+            // Перевірка існування обраного маршруту.
+            if (
+                this.page === "details" &&
+                !this.selectedRoute
+            ) {
+                this.page = "missing";
+            }
+
+            // Завантаження даних для редагування.
+            if (this.page === "edit") {
+                const item = this.routes.find(
+                    route => route.id === state.editId
+                );
+
+                if (!item) {
+                    this.page = "missing";
+                } else {
+                    this.fillDraft(item);
+                }
             } else {
-                this.selectedId = id;
+                this.resetDraft();
+            }
+
+            // Перехід на початок нової сторінки.
+            this.$nextTick(() => {
+                window.scrollTo(0, 0);
+            });
+        },
+
+        // Зміна URL відповідно до рівня складності.
+        changeFilter(level) {
+            if (level === "all") {
+                navigate("/");
+            } else {
+                navigate("/difficulty/" + level);
             }
         },
 
         // Валідація довжини маршруту.
         validateLength(event) {
             const input = event.target;
-
             const distanceKm = Number(input.value);
 
             if (distanceKm > 300) {
@@ -290,73 +319,56 @@ const app = Vue.createApp({
             }
         },
 
-        // Початкове завантаження даних зі сховища.
+        // Відновлення даних із локальних сховищ.
         async initRoutes() {
             try {
                 let saved;
 
-                // Перевірка виконання одноразової міграції.
                 const migrated =
                     localStorage.getItem(MIGRATED) === "true";
 
-                // Завантаження даних із localStorage.
                 if (!migrated) {
                     saved = loadFromLocalStorage();
 
-                    // Збереження початкових маршрутів
-                    // під час першого запуску.
                     if (saved === null) {
                         saveToLocalStorage(this.routes);
-
                         saved = loadFromLocalStorage();
                     }
 
                     this.routes = saved;
                 }
 
-                // Визначення режиму роботи зі сховищем.
                 const localOnly =
                     new URLSearchParams(location.search)
                         .get("storage") === "local";
 
                 if (!migrated && localOnly) {
-
                     this.storageMode = "localStorage";
-
                 } else {
-
                     try {
-                        // Одноразова міграція даних.
                         await migrateRoutes(saved || []);
 
-                        // Отримання всіх записів із IndexedDB.
                         this.routes = await getAllItems();
 
                         this.storageMode = "IndexedDB";
 
                     } catch (error) {
-
-                        console.error(
-                            "Помилка IndexedDB:",
-                            error
-                        );
+                        console.error("IndexedDB:", error);
 
                         this.storageError =
                             "Не вдалося відкрити IndexedDB. " +
-                            "Перевірте дозволи браузера " +
-                            "та оновіть сторінку.";
+                            "Використовується резервна копія localStorage.";
 
                         this.routes =
                             loadFromLocalStorage() || [];
 
-                        return;
+                        this.storageMode = "localStorage";
                     }
                 }
 
                 this.ready = true;
 
             } catch (error) {
-
                 console.error(error);
 
                 this.routes = [];
@@ -367,9 +379,8 @@ const app = Vue.createApp({
             }
         },
 
-        // Виконання CRUD-операцій та оновлення списку.
+        // Виконання CRUD-операцій.
         async changeRoutes(action, item) {
-
             if (this.busy || !this.ready) {
                 return false;
             }
@@ -379,40 +390,33 @@ const app = Vue.createApp({
 
             try {
 
-                // Робота з localStorage.
                 if (this.storageMode === "localStorage") {
 
-                    const items = this.routes.map(route => {
-                        return { ...route };
-                    });
+                    const items = this.routes.map(
+                        route => ({ ...route })
+                    );
 
-                    const index = items.findIndex(route => {
-                        return route.id === item.id;
-                    });
+                    const index = items.findIndex(
+                        route => route.id === item.id
+                    );
 
-                    // Додавання нового запису.
                     if (action === "add") {
                         items.push(item);
                     }
 
-                    // Редагування запису.
                     if (action === "update" && index >= 0) {
                         items[index] = item;
                     }
 
-                    // Видалення запису.
                     if (action === "delete" && index >= 0) {
                         items.splice(index, 1);
                     }
 
-                    // Збереження оновленого масиву.
                     saveToLocalStorage(items);
 
                     this.routes = items;
 
                 } else {
-
-                    // Робота з IndexedDB.
 
                     if (action === "add") {
                         await addItem(item);
@@ -426,98 +430,89 @@ const app = Vue.createApp({
                         await deleteItem(item.id);
                     }
 
-                    // Повторне читання списку після
-                    // кожної CRUD-операції.
+                    // Отримання актуального списку.
                     this.routes = await getAllItems();
 
-                    // Оновлення резервної копії в localStorage.
                     try {
                         saveToLocalStorage(this.routes);
-
                     } catch (error) {
-
                         console.error(error);
 
                         this.storageError =
-                            "Дані в IndexedDB збережено, " +
-                            "але копію в localStorage " +
-                            "оновити не вдалося.";
+                            "Копію в localStorage оновити не вдалося.";
                     }
                 }
 
                 return true;
 
             } catch (error) {
-
-                console.error(
-                    "Помилка роботи зі сховищем:",
-                    error
-                );
+                console.error(error);
 
                 this.storageError =
-                    "Помилка роботи зі сховищем. " +
-                    "Оновіть сторінку та перевірте список.";
+                    "Помилка роботи зі сховищем.";
 
                 return false;
 
             } finally {
-
                 this.busy = false;
             }
         },
 
-        // Додавання нового маршруту або збереження змін.
+        // Додавання та редагування маршруту.
         async saveRoute() {
 
-            // Формування унікального ідентифікатора.
             const id = this.editId ?? (
-                this.routes.reduce((max, route) => {
-                    return Math.max(max, route.id);
-                }, 0) + 1
+                this.routes.reduce(
+                    (max, route) => Math.max(max, route.id),
+                    0
+                ) + 1
             );
 
-            // Створення об'єкта відповідно до варіанта №14.
             const item = {
-                id: id,
-                name: this.draft.name,
-                distanceKm: this.draft.distanceKm,
-                difficulty: this.draft.difficulty
+                id,
+                ...this.draft
             };
 
-            // Визначення типу операції.
-            const action =
-                this.editId === null ? "add" : "update";
+            const action = this.editId === null
+                ? "add"
+                : "update";
 
-            // Виконання операції збереження.
             if (await this.changeRoutes(action, item)) {
-
                 this.filter = "all";
 
                 this.resetDraft();
 
-                location.hash = "routes";
+                // Повернення на головну сторінку.
+                navigate("/");
             }
         },
 
-        // Заповнення форми даними маршруту для редагування.
+        // Перехід до сторінки редагування.
         editRoute(route) {
+            navigate("/edit/" + route.id);
+        },
 
+        // Заповнення форми даними маршруту.
+        fillDraft(route) {
             this.editId = route.id;
 
+            const {
+                name,
+                distanceKm,
+                difficulty
+            } = route;
+
             this.draft = {
-                name: route.name,
-                distanceKm: route.distanceKm,
-                difficulty: route.difficulty
+                name,
+                distanceKm,
+                difficulty
             };
 
             this.$refs.distance.setCustomValidity("");
-
-            location.hash = "add-route";
         },
 
-        // Очищення форми та завершення редагування.
+        // Очищення форми.
         resetDraft() {
-
             this.editId = null;
 
             this.draft = {
@@ -529,9 +524,8 @@ const app = Vue.createApp({
             this.$refs.distance.setCustomValidity("");
         },
 
-        // Видалення маршруту за ідентифікатором.
+        // Видалення маршруту.
         async removeRoute(id) {
-
             if (!confirm("Видалити цей маршрут?")) {
                 return;
             }
@@ -549,29 +543,25 @@ const app = Vue.createApp({
         },
 
         // Отримання даних із зовнішнього API.
-        // API: https://jsonplaceholder.typicode.com/users
         async loadData() {
-
             this.loading = true;
             this.error = "";
 
             try {
-                // Виконання HTTP-запиту.
                 const response = await fetch(API_URL);
 
                 // Перевірка HTTP-статусу.
                 if (!response.ok) {
                     throw new Error(
-                        `Помилка HTTP: ${response.status} ${response.statusText}`
+                        `Помилка HTTP: ${response.status}`
                     );
                 }
 
-                // Обробка JSON-відповіді.
                 const data = await response.json();
 
                 console.log(data);
 
-                // Перевірка отриманих даних.
+                // Перевірка структури відповіді.
                 if (!Array.isArray(data)) {
                     throw new Error(
                         "Некоректний формат відповіді API."
@@ -581,28 +571,40 @@ const app = Vue.createApp({
                 this.apiRoutes = data;
 
             } catch (error) {
-
                 this.error =
                     "Не вдалося завантажити маршрути. " +
                     "Перевірте підключення до Інтернету " +
                     "та спробуйте ще раз.";
 
-                console.error(
-                    "Помилка завантаження маршрутів:",
-                    error
-                );
+                console.error(error);
 
             } finally {
-
                 this.loading = false;
             }
         }
     },
 
-    // Початкове завантаження даних після монтування.
+    // Ініціалізація клієнтської маршрутизації.
     mounted() {
-        this.initRoutes();
+
+        // Обробка переходів і кнопок браузера назад/вперед.
+        window.addEventListener(
+            "hashchange",
+            this.renderPage
+        );
+
+        // Завантаження даних перед відображенням сторінки.
+        this.initRoutes().then(this.renderPage);
+
         this.loadData();
+    },
+
+    // Видалення обробника під час демонтування застосунку.
+    beforeUnmount() {
+        window.removeEventListener(
+            "hashchange",
+            this.renderPage
+        );
     }
 });
 

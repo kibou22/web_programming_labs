@@ -714,3 +714,71 @@ footer p {
         font-size: 14px;
     }
 }
+
+/* КП №13. Клієнтська маршрутизація SPA */
+
+/* Адаптивне навігаційне меню */
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+/* Посилання для переходу до деталей маршруту */
+a.select-route-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
+    color: white;
+}
+
+/* Посилання повернення до списку маршрутів */
+.route-details a[data-link] {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 12px 20px;
+
+    background-color: #526b48;
+    color: white;
+
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+
+    transition: background-color 0.2s;
+}
+
+.route-details a[data-link]:hover {
+    background-color: #3d5735;
+}
+
+.route-details a[data-link]:focus-visible {
+    outline: 3px solid #c8783e;
+    outline-offset: 3px;
+}
+
+/* Приховування елементів до завантаження Vue */
+[v-cloak] {
+    display: none;
+}
+
+/* Адаптація навігації для мобільних пристроїв */
+@media (max-width: 600px) {
+
+    nav {
+        gap: 6px;
+    }
+
+    nav a {
+        font-size: 14px;
+        padding: 8px 12px;
+    }
+
+    .route-details a[data-link] {
+        display: block;
+        text-align: center;
+    }
+}
