@@ -606,5 +606,366 @@ const app = Vue.createApp({
     }
 });
 
+// КП №12. Анімований профіль висоти веломаршруту.
+
+// Формування умовних точок висоти на основі даних маршруту.
+function generateElevationPoints(route) {
+    const points = [];
+    const distance = Number(route.distanceKm);
+
+    // Амплітуда зміни висоти залежить від складності.
+    const amplitudes = {
+        easy: 15,
+        medium: 35,
+        hard: 65
+    };
+
+    const amplitude = amplitudes[route.difficulty] || 15;
+
+    // Кількість точок залежить від довжини маршруту.
+    const pointCount = Math.max(
+        10,
+        Math.ceil(distance * 2)
+    );
+
+    // Ідентифікатор визначає індивідуальну форму профілю.
+    const phase = Number(route.id) % 20;
+
+    for (let i = 0; i <= pointCount; i++) {
+        const progress = i / pointCount;
+        const currentDistance = distance * progress;
+
+        const height = Math.round(
+            150 +
+            amplitude * Math.sin(
+                progress * Math.PI * 3 + phase
+            ) +
+            amplitude * 0.4 * Math.cos(
+                progress * Math.PI * 6 + phase
+            )
+        );
+
+        points.push({
+            distance: currentDistance,
+            height: height
+        });
+    }
+
+    return points;
+}
+
+// Відображення поточного кадру графіка.
+function drawElevationProfile(canvas, points, progress) {
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx || points.length < 2) {
+        return;
+    }
+
+    const width = canvas.width;
+    const height = canvas.height;
+
+    const left = 70;
+    const right = 40;
+    const top = 35;
+    const bottom = 60;
+
+    const graphWidth = width - left - right;
+    const graphHeight = height - top - bottom;
+
+    const heights = points.map(point => point.height);
+
+    const minHeight =
+        Math.floor(Math.min(...heights) / 10) * 10 - 10;
+
+    const maxHeight =
+        Math.ceil(Math.max(...heights) / 10) * 10 + 10;
+
+    const maxDistance = points[points.length - 1].distance;
+
+    // Очищення Canvas перед перемальовуванням кадру.
+    ctx.clearRect(0, 0, width, height);
+
+    // Перетворення відстані у координату X.
+    function getX(distance) {
+        return left + (distance / maxDistance) * graphWidth;
+    }
+
+    // Перетворення висоти у координату Y.
+    function getY(elevation) {
+        return top + graphHeight -
+            ((elevation - minHeight) /
+            (maxHeight - minHeight)) * graphHeight;
+    }
+
+    // Побудова горизонтальної сітки та підписів висоти.
+    ctx.font = "14px Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    for (let i = 0; i <= 5; i++) {
+        const elevation =
+            minHeight + (maxHeight - minHeight) * i / 5;
+
+        const y = getY(elevation);
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#dbe6d5";
+        ctx.lineWidth = 1;
+        ctx.moveTo(left, y);
+        ctx.lineTo(width - right, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#34552f";
+
+        ctx.fillText(
+            Math.round(elevation).toString(),
+            left - 10,
+            y
+        );
+    }
+
+    // Побудова вертикальної сітки та підписів відстані.
+    ctx.textAlign = "center";
+
+    for (let i = 0; i <= 5; i++) {
+        const distance = maxDistance * i / 5;
+        const x = getX(distance);
+
+        ctx.beginPath();
+        ctx.strokeStyle = "#e3ecdf";
+        ctx.lineWidth = 1;
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, height - bottom);
+        ctx.stroke();
+
+        ctx.fillStyle = "#34552f";
+
+        ctx.fillText(
+            Number(distance.toFixed(2)).toLocaleString("uk-UA"),
+            x,
+            height - bottom + 20
+        );
+    }
+
+    // Побудова координатних осей.
+    ctx.beginPath();
+    ctx.strokeStyle = "#56734c";
+    ctx.lineWidth = 2;
+    ctx.moveTo(left, top);
+    ctx.lineTo(left, height - bottom);
+    ctx.lineTo(width - right, height - bottom);
+    ctx.stroke();
+
+    // Підписи координатних осей.
+    ctx.fillStyle = "#34552f";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("Висота, м", left, 16);
+
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "Відстань, км",
+        left + graphWidth / 2,
+        height - 12
+    );
+
+    // Визначення видимої частини графіка.
+    const currentPosition = progress * (points.length - 1);
+    const currentIndex = Math.floor(currentPosition);
+    const fraction = currentPosition - currentIndex;
+
+    let currentX = getX(points[currentIndex].distance);
+    let currentY = getY(points[currentIndex].height);
+
+    // Плавний перехід між сусідніми точками.
+    if (currentIndex < points.length - 1) {
+        const nextPoint = points[currentIndex + 1];
+
+        currentX +=
+            (getX(nextPoint.distance) - currentX) * fraction;
+
+        currentY +=
+            (getY(nextPoint.height) - currentY) * fraction;
+    }
+
+    // Побудова лінії профілю висоти.
+    ctx.beginPath();
+
+    ctx.moveTo(
+        getX(points[0].distance),
+        getY(points[0].height)
+    );
+
+    for (let i = 1; i <= currentIndex; i++) {
+        ctx.lineTo(
+            getX(points[i].distance),
+            getY(points[i].height)
+        );
+    }
+
+    ctx.lineTo(currentX, currentY);
+
+    ctx.strokeStyle = "#527849";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // Градієнтне заповнення області під графіком.
+    const gradient = ctx.createLinearGradient(
+        0,
+        top,
+        0,
+        height - bottom
+    );
+
+    gradient.addColorStop(0, "rgba(101, 153, 80, 0.45)");
+    gradient.addColorStop(1, "rgba(101, 153, 80, 0.05)");
+
+    ctx.lineTo(currentX, height - bottom);
+    ctx.lineTo(left, height - bottom);
+    ctx.closePath();
+
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Відображення точок профілю висоти.
+    const pointStep = Math.max(
+        1,
+        Math.ceil(points.length / 25)
+    );
+
+    for (let i = 0; i <= currentIndex; i += pointStep) {
+        ctx.beginPath();
+
+        ctx.arc(
+            getX(points[i].distance),
+            getY(points[i].height),
+            3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fillStyle = "#527849";
+        ctx.fill();
+    }
+
+    // Маркер поточної позиції анімації.
+    ctx.beginPath();
+    ctx.arc(currentX, currentY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#c8783e";
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+// Зупинка попереднього циклу анімації.
+function stopElevationAnimation(canvas) {
+    if (canvas.animationId != null) {
+        cancelAnimationFrame(canvas.animationId);
+        canvas.animationId = null;
+    }
+}
+
+// Запуск анімації для обраного маршруту.
+function animateElevationProfile(canvas, route) {
+    stopElevationAnimation(canvas);
+
+    if (!route || Number(route.distanceKm) <= 0) {
+        return;
+    }
+
+    const points = generateElevationPoints(route);
+    const duration = 2500;
+
+    let startTime = null;
+
+    // Цикл анімації за допомогою requestAnimationFrame.
+    function animate(timestamp) {
+        if (startTime === null) {
+            startTime = timestamp;
+        }
+
+        const elapsed = timestamp - startTime;
+
+        const progress = Math.min(
+            elapsed / duration,
+            1
+        );
+
+        drawElevationProfile(canvas, points, progress);
+
+        // Завершення анімації після побудови графіка.
+        if (progress < 1) {
+            canvas.animationId =
+                requestAnimationFrame(animate);
+        } else {
+            canvas.animationId = null;
+        }
+    }
+
+    canvas.animationId = requestAnimationFrame(animate);
+}
+
+// Реєстрація директиви Vue для роботи з Canvas.
+app.directive("elevation", {
+
+    // Ініціалізація Canvas після появи на сторінці.
+    mounted(canvas, binding) {
+        canvas.currentRoute = binding.value;
+
+        // Запуск анімації, коли графік потрапляє в поле зору.
+        canvas.observer = new IntersectionObserver(entries => {
+            const entry = entries[0];
+
+            if (entry.isIntersecting) {
+                canvas.isVisible = true;
+
+                animateElevationProfile(
+                    canvas,
+                    canvas.currentRoute
+                );
+            } else {
+                canvas.isVisible = false;
+                stopElevationAnimation(canvas);
+            }
+        });
+
+        canvas.observer.observe(canvas);
+    },
+
+    // Оновлення графіка при зміні обраного маршруту.
+    updated(canvas, binding) {
+        const route = binding.value;
+        const previousRoute = binding.oldValue;
+
+        canvas.currentRoute = route;
+
+        if (
+            !previousRoute ||
+            route.id !== previousRoute.id ||
+            route.distanceKm !== previousRoute.distanceKm ||
+            route.difficulty !== previousRoute.difficulty
+        ) {
+            if (canvas.isVisible) {
+                animateElevationProfile(canvas, route);
+            }
+        }
+    },
+
+    // Зупинка анімації при видаленні Canvas.
+    beforeUnmount(canvas) {
+        stopElevationAnimation(canvas);
+
+        if (canvas.observer) {
+            canvas.observer.disconnect();
+        }
+    }
+});
+
 // Монтування застосунку Vue.
 app.mount("#app");
