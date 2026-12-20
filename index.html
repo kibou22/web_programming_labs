@@ -21,6 +21,7 @@
             <a href="#routes">Маршрути</a>
             <a href="#add-route">Додати маршрут</a>
             <a href="#details">Деталі маршруту</a>
+            <a href="#api-routes">Маршрути з API</a>
         </nav>
     </header>
 
@@ -70,6 +71,22 @@
         </section>
 
     </main>
+
+    <section id="api-routes" class="api-routes">
+        <h2>Веломаршрути з API</h2>
+
+        <button type="button" id="refresh-button">
+            Оновити
+        </button>
+
+        <p id="loading-message" role="status" hidden>
+            Завантаження маршрутів...
+        </p>
+
+        <p id="error-message" role="alert" hidden></p>
+
+        <div id="api-routes-list" class="cards"></div>
+    </section>
 
 
     <section id="add-route" class="add-route">
